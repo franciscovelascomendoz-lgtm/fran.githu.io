@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Juego Completo - Clasifica Cuentas (Imagen Excel)</title>
+<style>
+:root{
+  --bg:#071022; --card:#0b1220; --muted:#9aa7c1; --good:#2ee6a7; --bad:#ff6b6b;
+  --glass: rgba(255,255,255,0.03); --glass-2: rgba(255,255,255,0.02);
+  --level-color:#2ee6a7;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:linear-gradient(180deg,#071022 0%, #0b1220 100%);color:#e6eef8;
+  display:flex;align-items:center;justify-content:center;padding:18px;
+}
+.app{width:100%;max-width:1200px;border-radius:14px;overflow:hidden;display:grid;
+grid-template-columns: 360px 1fr; gap:0; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+box-shadow: 0 14px 40px rgba(2,6,23,0.7); min-height:680px;}
+aside.sidebar{padding:22px;background:linear-gradient(180deg, rgba(0,0,0,0.12), rgba(255,255,255,0.01));display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;gap:12px;align-items:center}
+.mark{width:58px;height:58px;border-radius:12px;background:var(--level-color);display:flex;align-items:center;justify-content:center;font-weight:800;color:#021023}
+h1{font-size:18px;margin:0}
+p.lead{margin:0;color:var(--muted);font-size:13px}
+.controls{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,#00d4ff,#7b61ff);color:#021023;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+.stat{background:var(--glass);padding:10px;border-radius:10px;text-align:center}
+.tiny{font-size:12px;color:var(--muted)}
+.hint{background:rgba(255,255,255,0.02);padding:10px;border-radius:10px;font-size:13px;color:var(--muted)}
+
+main.main{padding:22px;display:flex;flex-direction:column;gap:16px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card{background:var(--card);border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.03)}
+.question-wrap{display:flex;gap:14px;align-items:flex-start}
+.account-card{flex:0 0 340px;padding:18px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));border:1px solid rgba(255,255,255,0.02)}
+.account-code{font-size:13px;color:var(--muted)}
+.account-name{font-size:34px;font-weight:800;margin-top:6px}
+.explain{font-size:13px;color:var(--muted);margin-top:8px}
+.options{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.option {
+  padding:14px;
+  border-radius:10px;
+  background:var(--glass-2);
+  cursor:pointer;
+  border:1px solid rgba(255,255,255,0.02);
+  font-weight:700;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  transition:all .28s;
+  color:#e6eef8; /* <- Añadir esta línea */
+}
+.option:hover{transform:translateY(-6px);box-shadow:0 14px 30px rgba(2,6,23,0.5)}
+.option.correct{box-shadow:0 8px 18px rgba(46,230,167,0.08);border-color:rgba(46,230,167,0.18);background:linear-gradient(90deg, rgba(46,230,167,0.06), rgba(46,230,167,0.02))}
+.option.wrong{box-shadow:0 8px 18px rgba(255,107,107,0.06);border-color:rgba(255,107,107,0.18);background:linear-gradient(90deg, rgba(255,107,107,0.04), rgba(255,107,107,0.01))}
+.progress{height:12px;border-radius:999px;background:rgba(255,255,255,0.03);overflow:hidden}
+.progress > i{display:block;height:100%;background:var(--level-color);width:0%;transition:width .5s ease}
+.feedback{height:80px;display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px}
+.feedback.good{background:rgba(46,230,167,0.06);border:1px solid rgba(46,230,167,0.12);color:var(--good)}
+.feedback.bad{background:rgba(255,107,107,0.04);border:1px solid rgba(255,107,107,0.12);color:var(--bad)}
+.level-pill{padding:6px 8px;border-radius:8px;color:#021023;background:var(--level-color);font-weight:800}
+.meta{display:flex;gap:8px;align-items:center}
+.final-list{display:grid;gap:8px;margin-top:8px}
+.missed{display:flex;justify-content:space-between;gap:12px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);font-size:14px}
+@media (max-width:980px){.app{grid-template-columns:1fr;min-height:760px}.account-card{flex:1}.options{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Juego de clasificación contable">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark" id="mark">ACT</div>
+        <div>
+          <h1>Clasifica Cuentas — Versión Imagen</h1>
+          <p class="lead">Basado en la imagen del Excel que subiste — todos los renglones incluidos.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tiny">Seleccionar nivel</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" id="level1Btn">Nivel 1 — Activos</button>
+          <button class="btn" id="level2Btn">Nivel 2 — Pasivos</button>
+          <button class="btn" id="level3Btn">Nivel 3 — Capital</button>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn ghost" id="allBtn">Jugar Todo (niveles seg.)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tiny">Progreso</div>
+        <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px">
+          <small id="qcount">Pregunta 0/0</small>
+          <small id="score">Puntos: 0</small>
+        </div>
+      </div>
+
+      <div class="statgrid">
+        <div class="stat"><small>Racha</small><b id="streak">0</b></div>
+        <div class="stat"><small>Aciertos</small><b id="correct">0</b></div>
+        <div class="stat"><small>Errores</small><b id="wrong">0</b></div>
+        <div class="stat"><small>Pistas usadas</small><b id="hused">0</b></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="startBtn">▶ Comenzar</button>
+        <button class="btn ghost" id="restartBtn" style="display:none">↻ Reiniciar</button>
+        <div class="hint">
+          <b>Instrucciones</b>
+          <p style="margin:6px 0 0 0;color:var(--muted)">Elige la categoría correcta. Usa pista (-4 pts). Cada acierto suma +10. Tiempo por pregunta: 30s.</p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="meta">
+          <div class="tiny">Nivel:</div>
+          <div id="levelTag" class="level-pill">—</div>
+          <div class="tiny" style="margin-left:8px" id="modeInfo">Modo: Individual</div>
+        </div>
+        <div class="meta">
+          <div class="tiny">Tiempo por pregunta:</div>
+          <div style="width:70px;margin-left:6px"><input id="timePerQ" type="number" min="10" step="5" value="30" style="width:100%;padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:#e6eef8;text-align:center"></div>
+        </div>
+      </div>
+
+      <div class="card" id="gameCard">
+        <div class="question-wrap">
+          <div class="account-card" role="region" aria-label="Cuenta a clasificar">
+            <div class="account-code" id="acctCode">—</div>
+            <div class="account-name" id="acctName">¡Listo!</div>
+            <div class="explain" id="acctHint">Selecciona nivel y pulsa comenzar.</div>
+            <div style="margin-top:12px" class="tiny">Puntos por acierto: <b>+10</b> • Pista: <b>-4</b> • Error: <b>-3</b></div>
+          </div>
+
+          <div style="flex:1;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="flex:1" class="options" id="optionsContainer"></div>
+            </div>
+
+            <div id="feedbackArea"></div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div class="tiny">Pregunta: <span id="qnum">0</span></div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="tiny">Tiempo: <span id="timer">--</span></div>
+                <button class="btn ghost" id="hintBtn">💡 Pista</button>
+                <button class="btn" id="nextBtn" style="display:none">Siguiente ▶</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="levelResult" style="display:none">
+        <h2 id="levelTitle">Resultados Nivel</h2>
+        <div style="display:flex;gap:16px;align-items:center">
+          <div style="flex:1">
+            <p class="tiny">Puntaje</p>
+            <h1 id="finalScore">0</h1>
+            <p id="finalMsg" class="tiny"></p>
+          </div>
+          <div style="width:260px">
+            <p class="tiny">Resumen</p>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02)"><b id="fCorrect">0</b><div class="tiny">Aciertos</div></div>
+              <div style="flex:1;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02)"><b id="fWrong">0</b><div class="tiny">Errores</div></div>
+            </div>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03)"/>
+        <h3>Errores y explicaciones</h3>
+        <div class="final-list" id="missedList"></div>
+
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn" id="continueBtn">Continuar / Jugar siguiente</button>
+          <button class="btn ghost" id="playAgainBtn">Jugar este nivel de nuevo</button>
+        </div>
+      </div>
+
+      <footer class="tiny">Versión: completada con la imagen. Edita los textos en el bloque de datos si necesitas cambios menores.</footer>
+    </main>
+  </div>
+
+<script>
+/* Datos extraídos de la imagen — transcripción visual completa.
+   Si deseas cambiar un nombre o corregir un acento, edita aquí. */
+
+const LEVELS = {
+  1: { id:1, name:'Activos', color:'#2ee6a7', short:'ACT', items: [
+    // Activo Circulante (11)
+    {code:'1110', nombre:'CAJA', tipo:'Activo Circulante', explic:'Caja: dinero en efectivo disponible a corto plazo.'},
+    {code:'1120', nombre:'BANCOS', tipo:'Activo Circulante', explic:'Saldos en cuentas bancarias.'},
+    {code:'1130', nombre:'CLIENTES', tipo:'Activo Circulante', explic:'Cuentas por cobrar a corto plazo por ventas a crédito.'},
+    {code:'1140', nombre:'DEUDORES DIVERSOS', tipo:'Activo Circulante', explic:'Otras cuentas por cobrar en el corto plazo.'},
+    {code:'1150', nombre:'MERCANCIAS', tipo:'Activo Circulante', explic:'Inventario de mercancías para la venta.'},
+    {code:'1160', nombre:'DOCUMENTOS POR COBRAR', tipo:'Activo Circulante', explic:'Pagarés o documentos a cobrar en corto plazo.'},
+    {code:'1170', nombre:'ANTICIPO A PROVEEDORES', tipo:'Activo Circulante', explic:'Pagos adelantados a proveedores.'},
+
+    // Activo Fijo (12)
+    {code:'1210', nombre:'TERRENO', tipo:'Activo Fijo', explic:'Terreno: activo no depreciable.'},
+    {code:'1220', nombre:'EDIFICIOS', tipo:'Activo Fijo', explic:'Edificios: propiedad, planta y equipo.'},
+    {code:'1230', nombre:'MOBILIARIO Y EQUIPO', tipo:'Activo Fijo', explic:'Mobiliario y equipo de uso prolongado.'},
+    {code:'1240', nombre:'EQ. DE COMPUTO', tipo:'Activo Fijo', explic:'Equipo de cómputo sujeto a depreciación.'},
+    {code:'1250', nombre:'EQ. DE ENTREGA DE REPARTO', tipo:'Activo Fijo', explic:'Equipos / vehículos para reparto.'},
+    {code:'1260', nombre:'DEPOSITOS EN GARANTIA', tipo:'Activo Fijo', explic:'Depósitos que la empresa recuperará a largo plazo.'},
+    {code:'1270', nombre:'INVERSIONES PERMANENTEMENTE', tipo:'Activo Fijo', explic:'Inversiones mantenidas a largo plazo.'},
+
+    // Activo Diferido (13)
+    {code:'1310', nombre:'GASTOS DE INSTALACION', tipo:'Activo Diferido', explic:'Gastos de instalación que se amortizan.'},
+    {code:'1320', nombre:'PRIMAS DE SEGURO', tipo:'Activo Diferido', explic:'Primas de seguro pagadas por anticipado.'},
+    {code:'1330', nombre:'RENTAS PAGADAS ANT', tipo:'Activo Diferido', explic:'Rentas pagadas por anticipado.'},
+    {code:'1340', nombre:'INTERESES PAGADAS POR ANT', tipo:'Activo Diferido', explic:'Intereses pagados por anticipado.'},
+    {code:'1360', nombre:'GASTOS DE INVESTIGACION', tipo:'Activo Diferido', explic:'Gastos de investigación diferidos.'},
+    {code:'1370', nombre:'GASTOS DE MERCADOTECNIA', tipo:'Activo Diferido', explic:'Gastos de mercadotecnia diferidos.'},
+    {code:'1380', nombre:'GASTOS DE INSTALACION (OTRO)', tipo:'Activo Diferido', explic:'Otro renglón de gastos de instalación (según imagen).'},
+    {code:'1390', nombre:'PAPELERIA Y UTILES', tipo:'Activo Circulante', explic:'Suministros consumibles en el corto plazo.'},
+    {code:'1400', nombre:'PROPAGANDA Y PUBLICIDAD', tipo:'Activo Diferido', explic:'Gastos de publicidad, parte puede diferirse.'},
+    {code:'1410', nombre:'PRIMAS DE SEGURO (OTRA)', tipo:'Activo Diferido', explic:'Otro renglón de primas pagadas por anticipado.'}
+  ]},
+  2: { id:2, name:'Pasivos', color:'#4da6ff', short:'PAS', items: [
+    // Pasivo Circulante (21)
+    {code:'2110', nombre:'PROVEEDORES', tipo:'Pasivo Circulante', explic:'Obligaciones a corto plazo por compras a crédito.'},
+    {code:'2120', nombre:'DOCUMENTOS POR PAGAR', tipo:'Pasivo Circulante', explic:'Documentos (pagarés) por pagar a corto plazo.'},
+    {code:'2130', nombre:'ACREEDORES DIVERSOS', tipo:'Pasivo Circulante', explic:'Otras obligaciones con terceros.'},
+    {code:'2140', nombre:'ANTICIPO CLIENTE', tipo:'Pasivo Circulante', explic:'Anticipos recibidos de clientes (pasivo).'},
+    {code:'2150', nombre:'GASTOS PENDIENTES DE PAGO', tipo:'Pasivo Circulante', explic:'Gastos devengados aún no pagados.'},
+    {code:'2160', nombre:'IMPUESTOS PENDIENTE DE PAGO', tipo:'Pasivo Circulante', explic:'Obligaciones fiscales por pagar a corto plazo.'},
+
+    // Pasivo Fijo (22) — si hubiera más se añadirían; en la imagen principal aparecen préstamos/bonos en listados generales
+    {code:'2210', nombre:'PRÉSTAMOS HIPOTECARIOS', tipo:'Pasivo Fijo', explic:'Préstamos a largo plazo con garantía hipotecaria.'},
+    {code:'2220', nombre:'BONOS POR PAGAR', tipo:'Pasivo Fijo', explic:'Obligaciones a largo plazo representadas por bonos.'},
+
+    // Pasivo Diferido (23)
+    {code:'2310', nombre:'RENTAS COBRADAS POR ANTICIPADO', tipo:'Pasivo Diferido', explic:'Ingresos cobrados que aún no se han devengado.'},
+    {code:'2320', nombre:'INTERESES COBRADOS POR ANTICIPADO', tipo:'Pasivo Diferido', explic:'Intereses cobrados por anticipado.'}
+  ]},
+  3: { id:3, name:'Capital / Resultados', color:'#b36bff', short:'CAP', items: [
+    {code:'3110', nombre:'CAPITAL SOCIAL', tipo:'Capital Contable', explic:'Aportaciones de los socios.'},
+    {code:'3120', nombre:'RESULTADOS DEL EJERCICIO', tipo:'Capital Contable', explic:'Utilidades o pérdidas del periodo.'},
+    // Cuentas de resultados (41x)
+    {code:'4100', nombre:'VENTAS', tipo:'Cuenta de Resultado / Ventas', explic:'Ingresos por ventas.'},
+    {code:'4110', nombre:'DESCUENTOS SOBRE VENTAS', tipo:'Cuenta de Resultado / Ventas', explic:'Reducciones al importe de ventas.'},
+    {code:'4120', nombre:'COSTO DE VENTAS', tipo:'Cuenta de Resultado / Costo', explic:'Costo del inventario vendido.'},
+    {code:'4130', nombre:'GASTOS DE VENTA', tipo:'Cuenta de Resultado / Gastos', explic:'Gastos relacionados con la venta.'},
+    {code:'4140', nombre:'GASTOS DE ADMINISTRACION', tipo:'Cuenta de Resultado / Gastos', explic:'Gastos generales de administración.'},
+    {code:'4150', nombre:'PRODUCTOS FINANCIEROS', tipo:'Cuenta de Resultado / Otros', explic:'Ingresos financieros (ej. intereses ganados).'},
+    {code:'4160', nombre:'GASTOS FINANCIEROS', tipo:'Cuenta de Resultado / Otros', explic:'Gastos por intereses, comisiones, etc.'}
+  ]}
+};
+
+/* ---------- Lógica del juego (igual que la versión anterior, adaptada a estos datos) ---------- */
+
+let currentLevel = null;
+let modeAll = false;
+let pool = [];
+let index = 0;
+let score = 0, correct = 0, wrong = 0, streak = 0, usedHints = 0;
+let missed = [];
+let timerInterval = null;
+let timePerQuestion = 30;
+let timeLeft = 30;
+
+/* DOM */
+const level1Btn = document.getElementById('level1Btn');
+const level2Btn = document.getElementById('level2Btn');
+const level3Btn = document.getElementById('level3Btn');
+const allBtn = document.getElementById('allBtn');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const mark = document.getElementById('mark');
+const levelTag = document.getElementById('levelTag');
+const modeInfo = document.getElementById('modeInfo');
+const acctName = document.getElementById('acctName');
+const acctCode = document.getElementById('acctCode');
+const acctHint = document.getElementById('acctHint');
+const optionsContainer = document.getElementById('optionsContainer');
+const feedbackArea = document.getElementById('feedbackArea');
+const bar = document.getElementById('bar');
+const qcount = document.getElementById('qcount');
+const scoreEl = document.getElementById('score');
+const streakEl = document.getElementById('streak');
+const correctEl = document.getElementById('correct');
+const wrongEl = document.getElementById('wrong');
+const husedEl = document.getElementById('hused');
+const hintBtn = document.getElementById('hintBtn');
+const nextBtn = document.getElementById('nextBtn');
+const timerEl = document.getElementById('timer');
+const qnum = document.getElementById('qnum');
+const levelResult = document.getElementById('levelResult');
+const gameCard = document.getElementById('gameCard');
+const finalScore = document.getElementById('finalScore');
+const finalMsg = document.getElementById('finalMsg');
+const fCorrect = document.getElementById('fCorrect');
+const fWrong = document.getElementById('fWrong');
+const missedList = document.getElementById('missedList');
+const continueBtn = document.getElementById('continueBtn');
+const playAgainBtn = document.getElementById('playAgainBtn');
+const startTimeInput = document.getElementById('timePerQ');
+
+/* Eventos */
+level1Btn.addEventListener('click', ()=> selectLevel(1));
+level2Btn.addEventListener('click', ()=> selectLevel(2));
+level3Btn.addEventListener('click', ()=> selectLevel(3));
+allBtn.addEventListener('click', ()=> selectLevel('all'));
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', ()=> startGame(true));
+hintBtn.addEventListener('click', giveHint);
+nextBtn.addEventListener('click', nextQuestion);
+continueBtn.addEventListener('click', continueAfterLevel);
+playAgainBtn.addEventListener('click', ()=> startGame(false, true));
+startTimeInput.addEventListener('change', (e)=> {
+  const v = parseInt(e.target.value,10);
+  if(!isNaN(v) && v>=10) timePerQuestion = v;
+});
+
+/* Helpers */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+function flattenAllLevels(){ let arr=[]; Object.values(LEVELS).forEach(l=> l.items.forEach(i=> arr.push({...i, level:l.id}))); return arr; }
+
+/* Selección de nivel */
+function selectLevel(l){
+  currentLevel = l;
+  modeAll = (l==='all');
+  let col = '#2ee6a7', tag = '—', short='—';
+  if(l===1){ col = LEVELS[1].color; tag = LEVELS[1].name; short = LEVELS[1].short; }
+  else if(l===2){ col = LEVELS[2].color; tag = LEVELS[2].name; short = LEVELS[2].short; }
+  else if(l===3){ col = LEVELS[3].color; tag = LEVELS[3].name; short = LEVELS[3].short; }
+  else { col = '#9aa7c1'; tag = 'Todo (niveles seguidos)'; short='ALL'; }
+  document.documentElement.style.setProperty('--level-color', col);
+  mark.style.background = col;
+  levelTag.textContent = tag;
+  document.getElementById('modeInfo').textContent = modeAll ? 'Modo: Niveles seguidos' : 'Modo: Individual';
+  startBtn.style.display='inline-flex';
+  restartBtn.style.display='none';
+  gameCard.style.display='block';
+  levelResult.style.display='none';
+  acctName.textContent = '¡Listo!';
+  acctCode.textContent = '—';
+  acctHint.textContent = 'Pulsa comenzar para iniciar.';
+  qnum.textContent = '0';
+  optionsContainer.innerHTML='';
+}
+
+/* Pool */
+function buildPool(){
+  if(modeAll) return shuffle(flattenAllLevels());
+  const lvl = LEVELS[currentLevel];
+  if(!lvl) return [];
+  return shuffle(lvl.items.map(i=> ({...i, level: lvl.id})));
+}
+
+/* Start */
+function startGame(restart=false, replaySame=false){
+  if(!currentLevel){ alert('Selecciona un nivel antes de comenzar.'); return; }
+  pool = buildPool();
+  index = 0; score = 0; correct = 0; wrong = 0; streak = 0; usedHints = 0; missed = [];
+  timePerQuestion = parseInt(startTimeInput.value,10) || 30;
+  updateStats();
+  renderQuestion();
+  startBtn.style.display='none';
+  restartBtn.style.display='inline-flex';
+  levelResult.style.display='none';
+}
+
+/* Stats */
+function updateStats(){
+  scoreEl.textContent = `Puntos: ${score}`;
+  streakEl.textContent = streak;
+  correctEl.textContent = correct;
+  wrongEl.textContent = wrong;
+  husedEl.textContent = usedHints;
+  qcount.textContent = `Pregunta ${Math.min(index+1,pool.length)}/${pool.length}`;
+  const pct = pool.length ? Math.round((index)/pool.length*100) : 0;
+  bar.style.width = `${pct}%`;
+  qnum.textContent = `${Math.min(index+1,pool.length)}/${pool.length}`;
+}
+
+/* Render */
+function renderQuestion(){
+  clearTimer();
+  if(index >= pool.length){ finishLevel(); return; }
+  const item = pool[index];
+  acctName.textContent = item.nombre;
+  acctCode.textContent = item.code;
+  acctHint.textContent = 'Selecciona la categoría correcta...';
+  optionsContainer.innerHTML = '';
+  const types = [
+    'Activo Circulante','Activo Fijo','Activo Diferido',
+    'Pasivo Circulante','Pasivo Fijo','Pasivo Diferido','Capital Contable',
+    'Cuenta de Resultado / Ventas','Cuenta de Resultado / Costo','Cuenta de Resultado / Gastos','Cuenta de Resultado / Otros'
+  ];
+  let opts = shuffle(types.slice()).slice(0,5);
+  if(!opts.includes(item.tipo)) opts[Math.floor(Math.random()*opts.length)] = item.tipo;
+  opts = shuffle(opts);
+  opts.forEach((opt,i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.innerHTML = `<span>${opt}</span><small style="opacity:0.6"> (${i+1})</small>`;
+    btn.onclick = ()=> handleAnswer(opt, btn, item);
+    optionsContainer.appendChild(btn);
+  });
+  feedbackArea.innerHTML = `<div class="tiny">Nivel ${item.level ? item.level : ''} — Explicación aparecerá después de tu respuesta.</div>`;
+  nextBtn.style.display = 'none';
+  timeLeft = timePerQuestion;
+  timerEl.textContent = `${timeLeft}s`;
+  startTimer();
+  updateStats();
+}
+
+/* Answer */
+function handleAnswer(selected, btnEl, item){
+  stopTimer();
+  Array.from(optionsContainer.children).forEach(b => b.onclick = null);
+  if(selected === item.tipo){
+    correct++; streak++; score += 10;
+    btnEl.classList.add('correct');
+    showFeedback(true, '¡Correcto!', item.explic);
+  } else {
+    wrong++; streak = 0; score -= 3;
+    btnEl.classList.add('wrong');
+    Array.from(optionsContainer.children).forEach(b=>{
+      if(b.textContent.includes(item.tipo)) b.classList.add('correct');
+    });
+    showFeedback(false, `Incorrecto — ${item.tipo}`, item.explic);
+    missed.push({item, selected});
+  }
+  nextBtn.style.display = 'inline-flex';
+  updateStats();
+}
+
+/* Feedback */
+function showFeedback(ok, title, explanation){
+  feedbackArea.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'feedback ' + (ok ? 'good' : 'bad');
+  div.innerHTML = `<div style="font-size:20px">${ok ? '✓' : '✕'}</div>
+                   <div>
+                     <div style="font-weight:800">${title}</div>
+                     <div class="tiny" style="margin-top:6px;color:var(--muted)">${explanation}</div>
+                   </div>`;
+  feedbackArea.appendChild(div);
+}
+
+/* Next */
+function nextQuestion(){ index++; if(index >= pool.length) finishLevel(); else renderQuestion(); }
+
+/* Finish */
+function finishLevel(){
+  clearTimer();
+  gameCard.style.display='none';
+  levelResult.style.display='block';
+  finalScore.textContent = score;
+  fCorrect.textContent = correct;
+  fWrong.textContent = wrong;
+  finalMsg.textContent = getFinalMessage();
+  missedList.innerHTML = '';
+  if(missed.length===0){
+    missedList.innerHTML = `<div class="tiny">¡Perfecto! No tuviste errores.</div>`;
+  } else {
+    missed.forEach(m=>{
+      const el = document.createElement('div');
+      el.className = 'missed';
+      el.innerHTML = `<div><b>${m.item.nombre}</b><br><small>${m.item.code} • ${m.item.tipo}</small></div>
+                      <div style="text-align:right"><small>Tu respuesta: <b style="color:var(--bad)">${m.selected}</b></small>
+                      <div class="tiny" style="margin-top:6px">${m.item.explic}</div></div>`;
+      missedList.appendChild(el);
+    });
+  }
+}
+
+/* Final message */
+function getFinalMessage(){
+  const pct = pool.length ? Math.round((correct / pool.length)*100) : 0;
+  if(pct >= 90) return '¡Excelente! Dominas las cuentas de este nivel.';
+  if(pct >= 75) return 'Muy bien — solo repasa algunos puntos.';
+  if(pct >= 50) return 'Buen esfuerzo, repasa las explicaciones marcadas.';
+  return 'Repasa las cuentas que fallaste y vuelve a intentarlo.';
+}
+
+/* Hint */
+function giveHint(){
+  if(index >= pool.length) return;
+  const item = pool[index];
+  usedHints++;
+  score -= 4;
+  acctHint.textContent = `Pista: ${shortExplain(item.explic)}`;
+  updateStats();
+  hintBtn.disabled = true;
+  setTimeout(()=> hintBtn.disabled = false, 900);
+}
+function shortExplain(t){ return t.length>80 ? t.slice(0,80)+'...' : t; }
+
+/* Timer */
+function startTimer(){ stopTimer(); timerInterval = setInterval(()=>{ timeLeft--; timerEl.textContent = `${timeLeft}s`; if(timeLeft <= 0){ clearInterval(timerInterval); timeOutAnswer(); } },1000); }
+function stopTimer(){ if(timerInterval) clearInterval(timerInterval); timerInterval = null; }
+function clearTimer(){ stopTimer(); timerEl.textContent = '--'; }
+function timeOutAnswer(){
+  const item = pool[index];
+  Array.from(optionsContainer.children).forEach(b=> b.onclick=null);
+  Array.from(optionsContainer.children).forEach(b=> { if(b.textContent.includes(item.tipo)) b.classList.add('correct'); });
+  wrong++; streak = 0; score -= 3;
+  missed.push({item, selected:'Sin respuesta (tiempo)'});
+  showFeedback(false, `Tiempo agotado — respuesta: ${item.tipo}`, item.explic);
+  nextBtn.style.display = 'inline-flex';
+  updateStats();
+}
+
+/* Continue after level */
+function continueAfterLevel(){
+  if(modeAll){
+    if(confirm('¿Repetir todos los niveles?')) startGame();
+  } else {
+    levelResult.style.display='none';
+    gameCard.style.display='block';
+    startBtn.style.display='inline-flex';
+  }
+}
+
+/* Keyboard */
+document.addEventListener('keydown', (e)=>{
+  if(document.activeElement.tagName.toLowerCase()==='input') return;
+  const key = e.key;
+  if(/^\d$/.test(key)){
+    const n = parseInt(key,10);
+    const btns = Array.from(optionsContainer.children);
+    if(btns[n-1]) btns[n-1].click();
+  }
+  if(key==='Enter' && nextBtn.style.display!=='none') nextBtn.click();
+});
+
+/* Init */
+(function init(){ selectLevel(1); acctHint.textContent = 'Selecciona un nivel (Activos, Pasivos o Capital) y pulsa comenzar.'; })();
+
+</script>
+</body>
+</html>
